@@ -390,11 +390,55 @@ class PetController:
                 self._squash_y = 0.88
                 return
 
+            # Dropped onto (or just beside) a window: snap to that window's
+            # nearest edge even if the anchor is deep inside the window.
+            window_snap = self._find_window_snap_target(self._anchor_x, self._anchor_y)
+            if window_snap is not None:
+                self._attach_to(window_snap[0], window_snap[1], window_snap[2], window_snap[3], window_snap[4])
+                self.state = PetState.CRAWLING
+                self._squash_x = 1.15
+                self._squash_y = 0.88
+                return
+
         self._trigger_fall(
             initial_vx=throw_vx if is_flick else throw_vx * 0.65,
             initial_vy=throw_vy if is_flick else max(0.0, throw_vy * 0.65),
             ignore_window_floors_sec=0.22 if is_flick else 0.0,
         )
+
+    def _find_window_snap_target(self, x: float, y: float):
+        """Nearest edge of a window the pet was dropped on (or very close to).
+
+        Unlike `find_closest` this ignores screen edges so that dropping onto
+        a window body (anchor deep inside its rect) still attaches to the
+        window's boundary instead of falling to the floor.
+        """
+        if not self._contour.windows:
+            return None
+        owner = None
+        for w in self._contour.windows:  # topmost first
+            if w.rect.contains(x, y):
+                owner = w.id
+                break
+
+        best = None
+        if owner is not None:
+            candidates = owner
+            limit = float("inf")
+        else:
+            candidates = None
+            limit = max(60.0, self.crawl_height * 1.5)
+        for loop in self._contour.loops:
+            for seg in loop.segments:
+                if not seg.owner:
+                    continue
+                if candidates is not None and seg.owner != candidates:
+                    continue
+                cx, cy, t, d2 = seg.closest_point(x, y)
+                d = d2 ** 0.5
+                if d <= limit and (best is None or d < best[5]):
+                    best = (loop, seg, seg.loop_start_dist + seg.length * t, cx, cy, d)
+        return best
 
     # Tick ------------------------------------------------------------------
     def tick(self, dt: float) -> PetRenderSnapshot:

@@ -67,6 +67,17 @@ class PetWindow(QWidget):
         self.show()
         self._timer.start()
 
+    def pause_ticking(self) -> None:
+        """Freeze the pet while a popup menu is open (Wayland menus are relative
+        to the pet's surface, so a moving window would drag the menu along)."""
+        self._tick_was_active = self._timer.isActive()
+        self._timer.stop()
+
+    def resume_ticking(self) -> None:
+        if getattr(self, "_tick_was_active", False) and not self._timer.isActive():
+            self._last_tick_ms = self._clock.elapsed()
+            self._timer.start()
+
     def _attach_layer(self) -> None:
         if self._ls is None:
             return

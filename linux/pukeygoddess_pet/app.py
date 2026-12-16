@@ -133,7 +133,11 @@ class PetApp:
         menu = QMenu(self.window)
         menu.setStyleSheet(_MENU_CSS)
         self._fill_menu(menu)
-        menu.exec(global_pos)
+        self.window.pause_ticking()
+        try:
+            menu.exec(global_pos)
+        finally:
+            self.window.resume_ticking()
 
     # ------------------------------------------------------------------
     def _toggle_pause(self) -> None:

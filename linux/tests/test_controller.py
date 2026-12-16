@@ -79,3 +79,43 @@ def test_window_outline_crawl():
     snap = tick_seconds(c, 1.0)
     assert snap.state == PetState.CRAWLING
     assert c._attached_window == "w1"
+
+
+def _drag_slow(c, x0, y0, x1, y1):
+    c.begin_drag(x0, y0)
+    steps = 60
+    for i in range(1, steps + 1):
+        c.tick(0.016)
+        c.update_drag(x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps, 0.016)
+    for _ in range(10):
+        c.tick(0.016)
+    c.end_drag(x1, y1)
+
+
+def test_drop_inside_window_snaps_to_window_edge():
+    win = TrackedWindow("w1", PixelRect(300, 200, 900, 700), False, 0)
+    c = make(windows=[win])
+    tick_seconds(c, 3.0)
+    # anchor = cursor + 0.45 * crawl height -> drop at window centre
+    _drag_slow(c, 500, 300, 600, 450 - c.crawl_height * 0.45)
+    assert c.state == PetState.CRAWLING
+    assert c._attached_window == "w1"
+
+
+def test_drop_near_window_snaps_to_window_edge():
+    win = TrackedWindow("w1", PixelRect(300, 200, 900, 700), False, 0)
+    c = make(windows=[win])
+    tick_seconds(c, 3.0)
+    # anchor 100px above the window top (beyond old 0.85h snap radius, within 1.5h)
+    _drag_slow(c, 500, 300, 500, 100 - c.crawl_height * 0.45)
+    assert c.state == PetState.CRAWLING
+    assert c._attached_window == "w1"
+    assert c._attached_edge_kind == 0  # EdgeKind.FLOOR (window top edge)
+
+
+def test_drop_far_from_window_still_falls():
+    win = TrackedWindow("w1", PixelRect(300, 200, 900, 700), False, 0)
+    c = make(windows=[win])
+    tick_seconds(c, 3.0)
+    _drag_slow(c, 500, 300, 1400, 800)
+    assert c.state == PetState.FALLING
