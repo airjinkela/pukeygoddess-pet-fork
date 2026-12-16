@@ -37,7 +37,7 @@ python3 -m pukeygoddess_pet
 | 透明置顶、无任务栏窗口 | `wlr-layer-shell`（LayerShellQt，overlay 层） + `QWidget` 透明背景 |
 | 透明像素鼠标穿透 | `QWindow.setMask(QRegion)` → `wl_surface` input region（按精灵 alpha 生成） |
 | 完全鼠标穿透 | `Qt.WindowTransparentForInput` |
-| 窗口几何扫描 | KWin 脚本（`kwin_script.js`，经 `org.kde.kwin.Scripting.loadScript` 临时加载，不写盘）→ D-Bus 回调 `org.pukeygoddess.Pet.Geometry.UpdateWindows` |
+| 窗口几何扫描 | KWin 脚本（`kwin_script.js`，经 `org.kde.kwin.Scripting.loadScript` 临时加载，不写盘）→ 信号驱动（几何变化 / 切换桌面等）→ D-Bus 回调 `org.pukeygoddess.Pet.Geometry.UpdateWindows` |
 | 屏幕/工作区 | `QScreen.geometry()`（逻辑像素，已自动处理缩放）；工作区优先用 KWin 的 `workspace.clientArea(WorkArea)`，缺省时从 KWin 窗口列表的非 hidden dock 窗口推算（自动隐藏任务栏 dock `hidden=true` 不会占工作区） |
 | 系统音频律动 | `pactl -f json list sink-inputs`（存在未静音/未暂停的 sink-input 即视为在播放；支持白名单） |
 | 设置持久化 | `$XDG_CONFIG_HOME/pukeygoddess-pet/settings.json`（字段名与 Windows `AppSettings` 一致，可直接拷贝） |

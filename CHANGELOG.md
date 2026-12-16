@@ -10,6 +10,7 @@
 
 ### 修复
 - **拖动闪烁 / 不跟随鼠标**：Wayland layer-shell 窗口的 QWindow 位置不是 layer 位置，`QMouseEvent.globalPosition()` 不可靠；改为用自管的 layer 屏幕原点换算 `_win_x + event.position()` 取屏幕坐标，修复拖动时坐标抖动导致的闪烁与不跟随。
+- **多桌面（虚拟桌面）适配**：KWin 脚本改为信号驱动上报（`currentDesktopChanged` / `frameGeometryChanged` 等，KWin 的 `Script.run()` 只执行一次且无定时器），切换桌面后立即按新桌面重算 `onDesk` 窗口并刷新轮廓，不再沿用旧桌面的窗口轮廓爬行。
 - **隐藏任务栏桌面适配**：KWin 脚本改报 `workspace.clientArea(WorkArea)` 作为工作区（自动隐藏的 taskbar dock 窗口仍出现在 `windowList()` 且 `hidden=true`，不再误减 56px 工作区）；KWin 区域不可用时才按「非 hidden 的 dock 窗口」回退推算。
 
 ---

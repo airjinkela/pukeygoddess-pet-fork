@@ -2,10 +2,11 @@
 
 There is no cross-compositor Wayland API for reading other windows'
 geometry.  On KDE Plasma 6 / KWin we load a tiny KWin script
-(``kwin_script.js``) at runtime with ``org.kde.kwin.Scripting``; the app
-polls its ``run()`` and the script calls back over D-Bus with every
-window's ``frameGeometry``.  If KWin scripting is unavailable the scanner
-degrades to screen-edge-only crawling.
+(``kwin_script.js``) at runtime with ``org.kde.kwin.Scripting`` and run it
+once; the script then re-reports on KWin signals (window geometry change,
+desktop switch, ...) and calls back over D-Bus with every window's
+``frameGeometry``.  If KWin scripting is unavailable the scanner degrades
+to screen-edge-only crawling.
 """
 from __future__ import annotations
 
@@ -213,7 +214,6 @@ class KWinScanner:
         self._iface = None
         self._script_path = None
         self._script_id = -1
-        self._timer = None
         self.available = False
         self._last_screens = None
 
@@ -248,18 +248,13 @@ class KWinScanner:
             return False
         self._script_id = int(args[0])
         self.available = True
-        # Do an initial run immediately.
+        # Script.run() executes the script's top level exactly once; the
+        # script then re-reports on KWin signals (desktop switch, geometry
+        # changes, ...).  Do NOT poll Script.run() -- later calls are no-ops.
         self._run_script()
-        self._timer = QTimer()
-        self._timer.setInterval(100)
-        self._timer.timeout.connect(self._run_script)
-        self._timer.start()
         return True
 
     def stop(self) -> None:
-        if self._timer is not None:
-            self._timer.stop()
-            self._timer = None
         try:
             if self._iface is not None:
                 self._iface.call("unloadScript", SCRIPT_NAME)
