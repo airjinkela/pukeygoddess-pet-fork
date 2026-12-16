@@ -390,12 +390,9 @@ class PetController:
                 self._squash_y = 0.88
                 return
 
-        # Dropped onto a window (anchor inside its rect): always snap to that
-        # window's nearest edge.  Must not be gated by is_flick: ordinary drag
-        # speeds exceed the 300px/s flick threshold, and then snapping would
-        # never happen in real use.  Also allow a near-window snap when the
-        # release was not a flick.
-        if self._anchor_inside_window() or not is_flick:
+            # Slow/soft release on a window: snap to its nearest edge (the
+            # anchor may be deep inside the window; covered windows without
+            # boundary segments are skipped in _find_window_snap_target).
             window_snap = self._find_window_snap_target(self._anchor_x, self._anchor_y)
             if window_snap is not None:
                 self._attach_to(window_snap[0], window_snap[1], window_snap[2], window_snap[3], window_snap[4])
@@ -404,17 +401,12 @@ class PetController:
                 self._squash_y = 0.88
                 return
 
+        # is_flick -> keep throwing even if the drop point is over a window.
         self._trigger_fall(
             initial_vx=throw_vx if is_flick else throw_vx * 0.65,
             initial_vy=throw_vy if is_flick else max(0.0, throw_vy * 0.65),
             ignore_window_floors_sec=0.22 if is_flick else 0.0,
         )
-
-    def _anchor_inside_window(self) -> bool:
-        for w in self._contour.windows:
-            if w.rect.contains(self._anchor_x, self._anchor_y):
-                return True
-        return False
 
     def _find_window_snap_target(self, x: float, y: float):
         """Nearest boundary edge of a window the pet was dropped on.
