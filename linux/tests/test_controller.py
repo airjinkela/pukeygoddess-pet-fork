@@ -119,3 +119,27 @@ def test_drop_far_from_window_still_falls():
     tick_seconds(c, 3.0)
     _drag_slow(c, 500, 300, 1400, 800)
     assert c.state == PetState.FALLING
+
+
+def test_fast_drag_onto_window_snaps_not_flick():
+    """A normal-speed drag exceeds the 300px/s flick threshold; dropping on a
+    window must still snap (window snap is not gated by is_flick)."""
+    win = TrackedWindow("w1", PixelRect(300, 200, 900, 700), False, 0)
+    c = make(windows=[win])
+    tick_seconds(c, 3.0)
+    tx, ty = 600, 450 - c.crawl_height * 0.45  # window centre anchor
+    c.begin_drag(500, 300)
+    x, y = 500.0, 300.0
+    for _ in range(60):
+        c.tick(0.016)
+        dx, dy = tx - x, ty - y
+        d = (dx * dx + dy * dy) ** 0.5
+        if d <= 15:
+            x, y = tx, ty
+        else:
+            x += dx / d * 15
+            y += dy / d * 15
+        c.update_drag(x, y, 0.016)
+    c.end_drag(x, y)
+    assert c.state == PetState.CRAWLING
+    assert c._attached_window == "w1"
