@@ -1,0 +1,2 @@
+# Runtime: PySide6 (Qt 6) + system Qt6/LayerShellQt
+PySide6>=6.5

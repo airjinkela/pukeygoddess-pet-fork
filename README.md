@@ -2,9 +2,10 @@
 
 ![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=flat-square)
 ![Framework](https://img.shields.io/badge/.NET-10.0%20WPF-512BD4?style=flat-square)
+![Linux Wayland](https://img.shields.io/badge/Linux%20Wayland-KDE%20Plasma%206%20%2F%20Qt%206-3DA639?style=flat-square)
 ![License](https://img.shields.io/badge/Code%20License-MIT-green?style=flat-square)
 
-一款基于 **.NET 10 WPF + Win32/DWM** 开发的轻量级 Windows 桌面宠物小工具，主角为游戏《酒鬼女神的酒诡》的女主角**梵醺儿**。
+一款基于 **.NET 10 WPF + Win32/DWM** 开发的轻量级 Windows 桌面宠物小工具（另含 **Linux Wayland** 移植版，详见 [linux/README.md](./linux/README.md)），主角为游戏《酒鬼女神的酒诡》的女主角**梵醺儿**。
 
 她能够实时感知桌面上所有可见窗口的几何外轮廓，沿着**桌面空白区最外圈**贴边连续爬行，支持音乐播放联动蹦迪、定时讨酒共饮（三阶段分级动画）、晃动窗口掉落晕眩等丰富互动！
 
@@ -41,10 +42,19 @@
 前往本仓库的 **[Releases](../../releases)** 页面下载最新版本（完整版本变更请查看 [CHANGELOG.md](./CHANGELOG.md)）：
 - **`pukeygoddess-pet-win-x64-standalone.exe`**（独立免环境单文件版，约 74 MB，推荐）：下载后直接双击即可运行，无需解压也无需安装 .NET 运行时。
 - **`pukeygoddess-pet-win-x64.exe`**（轻量单文件版，约 2.8 MB）：需要本机已安装 [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0)。
+- **Linux Wayland（KDE Plasma 6 / KWin）**：见 [linux/README.md](./linux/README.md)（源码运行，依赖 PySide6 + LayerShellQt）。
 
 ### 方式二：从源码编译运行
 
-环境要求：Windows 10 / 11 + [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+**Linux Wayland**：环境要求 KDE Plasma 6 Wayland + `python-pyside6` + `qt6-base` + `layer-shell-qt`（Arch: `sudo pacman -S python python-pyside6 qt6-base layer-shell-qt`）
+
+```bash
+linux/build.sh   # 编译 LayerShellQt ctypes shim
+linux/run.sh     # 启动
+cd linux && python3 -m pytest tests -q   # 单元测试
+```
+
+Windows 环境要求：Windows 10 / 11 + [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 
 ```powershell
 # 直接调试运行
@@ -69,7 +79,16 @@ dotnet publish src/FxePet/FxePet.csproj -c Release -r win-x64 -p:SelfContained=t
 | **双击托盘图标** | 快速切换显示 / 隐藏 |
 | **关闭或猛晃她所在的窗口** | 触发掉落 + 压扁回弹 + 头顶眩晕星星动画 |
 
-配置文件持久化保存在：`%LocalAppData%\pukeygoddess-pet\settings.json`。
+配置文件持久化保存在：`%LocalAppData%\pukeygoddess-pet\settings.json`（Linux Wayland 版为 `$XDG_CONFIG_HOME/pukeygoddess-pet/settings.json`）。
+
+---
+
+## 🐧 Linux Wayland 版
+
+`linux/` 下是 **KDE Plasma 6 / KWin Wayland** 的原生移植（Python + PySide6/Qt 6 + LayerShellQt）：
+透明置顶 layer-shell overlay 表面、按精灵 alpha 设置的 input region 像素级鼠标穿透、
+KWin 脚本上报的窗口轮廓爬行、拖拽甩出/掉落眩晕、讨酒共饮、`pactl` 音频律动、
+设置窗口 / 托盘 / 右键菜单 / XDG 自启 / 更新检查。详见 [linux/README.md](./linux/README.md)。
 
 ---
 
@@ -99,6 +118,10 @@ src/FxePet/
     ├── DarkPinkMenuRenderer.cs # 黑底樱粉右键/托盘菜单渲染器
     ├── TrayManager.cs       # 系统托盘图标与右键菜单管理
     └── SettingsWindow.xaml(.cs) # 黑底樱粉深色主题设置面板
+linux/                       # Linux Wayland (KDE Plasma 6 / KWin) 移植版 — Python + PySide6
+├── pukeygoddess_pet/        # controller / geometry / scanner / renderer / pet_window ...
+├── tests/                   # pytest 单元测试
+└── README.md                # 平台差异与依赖说明
 ```
 
 ---

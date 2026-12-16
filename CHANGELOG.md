@@ -2,6 +2,18 @@
 
 本项目所有版本的显著变更都会记录在此文件中。
 
+## [v1.5.0-linux] - 2026-12-16
+
+### 新增功能
+- **Linux Wayland（KDE Plasma 6 / KWin）原生移植**：新增 `linux/` 目录下的 Python + PySide6/Qt 6 + LayerShellQt 实现。通过 `wlr-layer-shell` 创建置顶透明 overlay 表面、`QWindow.setMask` 按精灵 alpha 设置 input region 实现透明区域鼠标穿透；用运行期加载的 KWin 脚本（`org.kde.kwin.Scripting`）上报全部窗口 `frameGeometry` 并通过 D-Bus 回调，经几何轮廓引擎复用 Windows 版的多窗口外圈 / 窄缝封堵 / 落点搜索算法；移植了 PetController 完整状态机（爬行/转角/蠕动/拖拽甩出/掉落眩晕/讨酒三阶段共饮）、ClipLibrary 与渲染；`pactl` sink-input 轮询实现音频律动；提供 Qt 设置窗口、托盘图标、右键菜单、XDG 自启与 GitHub Releases 更新检查。
+- **平台差异**：无直播镜像窗（Wayland 下 OBS 用 PipeWire 采集即可）；BPM 踩点未移植；窗口轮廓爬行仅 KWin 支持，其他合成器自动退化为屏幕边缘爬行。
+
+### 修复
+- **拖动闪烁 / 不跟随鼠标**：Wayland layer-shell 窗口的 QWindow 位置不是 layer 位置，`QMouseEvent.globalPosition()` 不可靠；改为用自管的 layer 屏幕原点换算 `_win_x + event.position()` 取屏幕坐标，修复拖动时坐标抖动导致的闪烁与不跟随。
+- **隐藏任务栏桌面适配**：KWin 脚本改报 `workspace.clientArea(WorkArea)` 作为工作区（自动隐藏的 taskbar dock 窗口仍出现在 `windowList()` 且 `hidden=true`，不再误减 56px 工作区）；KWin 区域不可用时才按「非 hidden 的 dock 窗口」回退推算。
+
+---
+
 ## [v1.5.0] - 2026-12-13
 
 ### 新增功能
