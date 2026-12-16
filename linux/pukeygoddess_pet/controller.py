@@ -417,38 +417,37 @@ class PetController:
         return False
 
     def _find_window_snap_target(self, x: float, y: float):
-        """Nearest edge of a window the pet was dropped on (or very close to).
+        """Nearest boundary edge of a window the pet was dropped on.
 
-        Unlike `find_closest` this ignores screen edges so that dropping onto
-        a window body (anchor deep inside its rect) still attaches to the
-        window's boundary instead of falling to the floor.
+        Only windows that actually have boundary segments in the current
+        contour can be snapped to: windows fully covered by a higher z-order
+        window have no segments.  So instead of picking the first rect that
+        contains the anchor (which may be such a covered window), we search
+        the edges of all containing rects.
         """
         if not self._contour.windows:
             return None
-        owner = None
-        for w in self._contour.windows:  # topmost first
-            if w.rect.contains(x, y):
-                owner = w.id
-                break
+        inside_ids = {w.id for w in self._contour.windows if w.rect.contains(x, y)}
 
-        best = None
-        if owner is not None:
-            candidates = owner
-            limit = float("inf")
-        else:
-            candidates = None
-            limit = max(60.0, self.crawl_height * 1.5)
-        for loop in self._contour.loops:
-            for seg in loop.segments:
-                if not seg.owner:
-                    continue
-                if candidates is not None and seg.owner != candidates:
-                    continue
-                cx, cy, t, d2 = seg.closest_point(x, y)
-                d = d2 ** 0.5
-                if d <= limit and (best is None or d < best[5]):
-                    best = (loop, seg, seg.loop_start_dist + seg.length * t, cx, cy, d)
-        return best
+        def closest_for(ids, limit):
+            best = None
+            for loop in self._contour.loops:
+                for seg in loop.segments:
+                    if not seg.owner or seg.owner not in ids:
+                        continue
+                    cx, cy, t, d2 = seg.closest_point(x, y)
+                    d = d2 ** 0.5
+                    if d <= limit and (best is None or d < best[5]):
+                        best = (loop, seg, seg.loop_start_dist + seg.length * t, cx, cy, d)
+            return best
+
+        if inside_ids:
+            found = closest_for(inside_ids, float("inf"))
+            if found is not None:
+                return found
+
+        all_owners = {w.id for w in self._contour.windows}
+        return closest_for(all_owners, max(60.0, self.crawl_height * 1.5))
 
     # Tick ------------------------------------------------------------------
     def tick(self, dt: float) -> PetRenderSnapshot:

@@ -168,12 +168,12 @@ def records_to_snapshot(records: list[dict], screens: list[ScreenInfo] | None = 
         except Exception:
             continue
 
-    # z-order: KWin stackingOrder is topmost-first (index 0 = topmost).
-    windows.sort(key=lambda w: w.z_order)
-    i = 0
-    for w in windows:
+    # KWin stackingOrder: "ordered by their visibility (later ones cover
+    # earlier ones)" -> the *last* index is topmost.  build_multi_monitor
+    # stamps windows in list order with first-wins, so put topmost first.
+    windows.sort(key=lambda w: w.z_order, reverse=True)
+    for i, w in enumerate(windows):
         w.z_order = i
-        i += 1
 
     if kwin_areas:
         adjusted = kwin_areas

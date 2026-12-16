@@ -44,10 +44,22 @@ def test_fullscreen_rect_and_all_ids():
 
 
 def test_z_order_sorted_by_stack():
-    recs = [_rec(id="bottom", stack=5), _rec(id="top", stack=0)]
+    # KWin stackingOrder is bottom-to-top: later index covers earlier ones.
+    recs = [_rec(id="bottom", stack=0), _rec(id="top", stack=5)]
     snap = records_to_snapshot(recs, SCREENS, own_pid=999)
     assert [w.id for w in snap.windows] == ["top", "bottom"]
     assert snap.windows[0].z_order == 0
+
+
+def test_topmost_window_owns_contour_boundary_not_covered_one():
+    from pukeygoddess_pet.geometry import build_multi_monitor
+    top = _rec(id="top", x=100, y=100, w=800, h=600, stack=5)
+    bottom = _rec(id="bottom", x=200, y=200, w=600, h=400, stack=0)
+    snap = records_to_snapshot([bottom, top], SCREENS, own_pid=999)
+    assert [w.id for w in snap.windows] == ["top", "bottom"]
+    c = build_multi_monitor(snap.work_areas, snap.windows, 60)
+    owners = {s.owner for lp in c.loops for s in lp.segments if s.owner}
+    assert "top" in owners and "bottom" not in owners
 
 
 def test_hidden_dock_does_not_subtract_work_area():
